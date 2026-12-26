@@ -1,0 +1,33 @@
+name: joint-trial
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  joint-trial:
+    name: joint-trial
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: check
+        shell: bash
+        run: |
+          set -u
+          mkdir out
+          s=$(tr -cd S < game/level.txt | wc -c); g=$(tr -cd G < game/level.txt | wc -c)
+          if [ "$s" = 1 ] && [ "$g" = 1 ]; then r=PASS; else r=FAIL; fi
+          { echo "result=$r"; echo "commit=$(git rev-parse HEAD)"; echo "tree=$(git rev-parse 'HEAD^{tree}')"; echo "level=$(sha256sum < game/level.txt | cut -d' ' -f1)"; } | tee out/RESULT.txt
+          [ "$r" = PASS ]
+      # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: joint-trial-result
+          path: out/RESULT.txt
+          if-no-files-found: error
+          retention-days: 1
